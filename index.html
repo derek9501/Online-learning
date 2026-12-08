@@ -1,0 +1,1514 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>智慧題庫與線上測驗系統</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans TC -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef2ff',
+              100: '#e0e7ff',
+              500: '#6366f1',
+              600: '#4f46e5',
+              700: '#4338ca',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    /* 柔和捲軸樣式 */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .fade-in {
+      animation: fadeIn 0.2s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans selection:bg-indigo-100 selection:text-indigo-800">
+
+  <!-- 頂部經典簡潔導覽列 -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+      <!-- Logo -->
+      <button onclick="switchTab('banks')" class="flex items-center gap-2.5 text-left group focus:outline-none">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm group-hover:bg-indigo-700 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 006 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 016 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 016-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0018 18a8.967 8.967 0 00-6 2.292m0-14.25v14.25" />
+          </svg>
+        </div>
+        <div>
+          <div class="text-base font-bold text-slate-900 leading-tight">智慧題庫系統</div>
+          <div class="text-xs text-slate-500 hidden sm:block">線上測驗與錯題複習平台</div>
+        </div>
+      </button>
+
+      <!-- 分頁導覽（桌面版） -->
+      <nav id="desktopNav" class="hidden md:flex items-center gap-1 bg-slate-100/80 p-1 rounded-xl border border-slate-200/70">
+        <button data-tab="banks" onclick="switchTab('banks')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">題庫中心</button>
+        <button data-tab="import" onclick="switchTab('import')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">匯入題庫</button>
+        <button data-tab="history" onclick="switchTab('history')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition">作答紀錄</button>
+        <button data-tab="mistakes" onclick="switchTab('mistakes')" class="nav-btn px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+          錯題本
+          <span id="navMistakeBadge" class="hidden px-1.5 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">0</span>
+        </button>
+      </nav>
+
+      <!-- 手機版選單切換按鈕 -->
+      <button id="mobileMenuBtn" onclick="toggleMobileNav()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+
+    <!-- 手機版下拉導覽 -->
+    <div id="mobileNav" class="hidden md:hidden border-t border-slate-200 bg-white px-4 py-2 space-y-1">
+      <button data-tab="banks" onclick="switchTab('banks'); toggleMobileNav(false)" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">題庫中心</button>
+      <button data-tab="import" onclick="switchTab('import'); toggleMobileNav(false)" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">匯入題庫</button>
+      <button data-tab="history" onclick="switchTab('history'); toggleMobileNav(false)" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium">作答紀錄</button>
+      <button data-tab="mistakes" onclick="switchTab('mistakes'); toggleMobileNav(false)" class="nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium flex items-center justify-between">
+        <span>錯題本</span>
+        <span id="mobileMistakeBadge" class="hidden px-2 py-0.5 text-xs rounded-full bg-rose-100 text-rose-700 font-semibold">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 主要內容容器 -->
+  <main id="appContainer" class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+    <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-sm text-slate-500">
+      正在載入題庫系統...
+    </div>
+  </main>
+
+  <!-- 簡潔頁尾 -->
+  <footer class="border-t border-slate-200 bg-white mt-auto">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>智慧題庫與線上測驗系統 · 資料皆安全儲存於本機瀏覽器</span>
+      <span>支援鍵盤快捷鍵（A–J / 1–9 選答，← → 換題）</span>
+    </div>
+  </footer>
+
+  <!-- 通用 Modal 彈窗（預覽題目 / 確認對話框） -->
+  <div id="modalOverlay" onclick="if(event.target===this) closeModal()" class="hidden fixed inset-0 z-50 bg-slate-900/40 backdrop-blur-[2px] flex items-center justify-center p-4">
+    <div id="modalBox" class="bg-white rounded-2xl border border-slate-200 shadow-xl w-full max-w-2xl max-h-[85vh] flex flex-col overflow-hidden fade-in">
+      <div class="px-6 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modalTitle" class="text-base font-bold text-slate-900">提示</h3>
+        <button onclick="closeModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 transition">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <div id="modalBody" class="p-6 overflow-y-auto text-sm text-slate-700"></div>
+      <div id="modalFooter" class="px-6 py-3.5 bg-slate-50 border-t border-slate-100 flex justify-end gap-2"></div>
+    </div>
+  </div>
+
+  <!-- Toast 輕量提示 -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 隱藏的檔案上傳 input（全站還原用） -->
+  <input type="file" id="globalRestoreInput" accept=".json" class="hidden" onchange="handleGlobalRestore(event)" />
+
+  <script>
+    // =========================================================================
+    // 0. GitHub 倉庫自動掃描設定（留空即可在 GitHub Pages 上零設定自動偵測）
+    // =========================================================================
+    const GITHUB_CONFIG = {
+      owner: '',       // GitHub 使用者名稱或組織名（留空會自動從網址偵測）
+      repo: '',        // 倉庫名稱（留空會自動從網址偵測）
+      branch: '',      // 分支名稱（留空會依序嘗試 main -> master -> gh-pages）
+      rootFolder: '',  // 限定掃描的根資料夾，例如 'quizzes'（留空則掃描整個倉庫）
+      token: ''        // 選填：Personal Access Token（私人倉庫或提高 API 額度用）
+    };
+
+    // =========================================================================
+    // 1. 預載完整 22 題範例題庫（完整保留所有題目與詳解）
+    // =========================================================================
+    const SAMPLE_BANK_ID = "sample_ivy_2026_12_2";
+    const SAMPLE_BANK_RAW = {
+      "title": "常春藤解析英語雜誌 2026.12 月號 複習測驗卷（2）（12/8～12/14）",
+      "questions": [
+        {
+          "id": "1",
+          "question": "【詞彙與片語】The coach decided to ______ Kevin to be captain because everyone trusted his leadership.",
+          "options": ["(A) nominate", "(B) predict", "(C) confess", "(D) withdraw"],
+          "answer": ["A"]
+        },
+        {
+          "id": "2",
+          "question": "【詞彙與片語】The factory’s production came to a ______ after a power failure shut down every machine.",
+          "options": ["(A) legacy", "(B) boost", "(C) crack", "(D) halt"],
+          "answer": ["D"]
+        },
+        {
+          "id": "3",
+          "question": "【詞彙與片語】This festival tradition is said to ______ a farming ceremony first held centuries ago.",
+          "options": ["(A) transfer to", "(B) beware of", "(C) derive from", "(D) wander around"],
+          "answer": ["C"]
+        },
+        {
+          "id": "4",
+          "question": "【詞彙與片語】Residents began to ______ sandbags along the river to protect their homes in case of a flood.",
+          "options": ["(A) stack", "(B) tempt", "(C) bargain", "(D) delegate"],
+          "answer": ["A"]
+        },
+        {
+          "id": "5",
+          "question": "【詞彙與片語】After months of failed talks, the negotiators finally made a(n) ______ and reached an agreement.",
+          "options": ["(A) imperfection", "(B) breakthrough", "(C) skyscraper", "(D) autobiography"],
+          "answer": ["B"]
+        },
+        {
+          "id": "6",
+          "question": "【詞彙與片語】The judge took a ______ approach to the case, carefully studying every piece of evidence before reaching a decision.",
+          "options": ["(A) spiritual", "(B) fortunate", "(C) deliberate", "(D) minimal"],
+          "answer": ["C"]
+        },
+        {
+          "id": "7",
+          "question": "【詞彙與片語】The singer’s ______ voice makes her songs easy to recognize from the very first note.",
+          "options": ["(A) functional", "(B) distinctive", "(C) intelligent", "(D) ambiguous"],
+          "answer": ["B"]
+        },
+        {
+          "id": "8",
+          "question": "【文意選填 第 8 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["H"]
+        },
+        {
+          "id": "9",
+          "question": "【文意選填 第 9 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["D"]
+        },
+        {
+          "id": "10",
+          "question": "【文意選填 第 10 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["A"]
+        },
+        {
+          "id": "11",
+          "question": "【文意選填 第 11 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["J"]
+        },
+        {
+          "id": "12",
+          "question": "【文意選填 第 12 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["G"]
+        },
+        {
+          "id": "13",
+          "question": "【文意選填 第 13 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["C"]
+        },
+        {
+          "id": "14",
+          "question": "【文意選填 第 14 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["I"]
+        },
+        {
+          "id": "15",
+          "question": "【文意選填 第 15 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["F"]
+        },
+        {
+          "id": "16",
+          "question": "【文意選填 第 16 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["E"]
+        },
+        {
+          "id": "17",
+          "question": "【文意選填 第 17 題】\nBottled water seems like a modern convenience, but the habit of moving between places is surprisingly old. Long before modern packaging, people were already transporting water they thought was __8__.\n\nPilgrims in Europe and the Middle East began to visit supposedly blessed wells around the fifth century AD. They regarded the water as sacred and believed it could __9__ the sick. Since many wanted to take some home, each well offered its own clay flask with a unique mark. It showed the water was genuine and became a __10__ of the trip.\n\nSpa towns played a key role in the rise of bottled water. They __11__ in the 1400s and 1500s, when many cities had poor sanitation and unsafe water. The pure water at spas was rich with minerals, so visitors wanted to bring it back to their hometowns. As glass-making improved, bottles became easier to come by, and spa water was bottled for sale. Soon, others began similar __12__ across Europe and beyond. By the 1800s, frequent __13__ of disease made city water seem risky. Many chose bottled water to __14__ against illness.\n\nIts popularity dropped in the early 1900s, once cities learned to treat tap water and make it safe for use at home. Bottled water’s return had to wait for new technology and clear __15__. Light PET plastic bottles, invented in the 1970s, helped __16__ the beverage industry. Driven by successful marketing, bottled water made a strong __17__ in the late 1970s. From holy springs to supermarket shelves, bottled water’s story is about our constant search for water we can trust.",
+          "options": ["(A) token", "(B) comeback", "(C) outbreaks", "(D) heal", "(E) reshape", "(F) promotion", "(G) ventures", "(H) beneficial", "(I) guard", "(J) thrived"],
+          "answer": ["B"]
+        },
+        {
+          "id": "18",
+          "question": "【混合題：填充題（限填一個單詞）】\n選文：A visit to IKEA often turns into a shopping trip where one buys more items than expected. Behind this Swedish brand is a story about making quality furniture affordable. Ingvar Kamprad established the company in 1943, when he was just 17. At first, he sold everyday goods, including pens and watches. In 1948, he incorporated furniture into the product range. To lower prices while maintaining quality, he arranged for factories to send orders straight to buyers.\nYet mailing large pieces presented problems. Transport was costly, and products often arrived damaged. One Swedish supplier offered a solution: a table whose parts buyers could easily join together. The company then added flat-pack options to its catalogue. Later, designer Gillis Lundgren took the legs off a table to fit it into his car. His practical idea helped make compact packaging and customer assembly central to the business. These methods reduced delivery expenses, allowing shoppers to pay less.\nIKEA marked a milestone in 1953, when its first showroom opened. Visitors could examine and test items in person instead of relying on catalogue images alone, which let them judge quality before buying. As the company expanded across Europe, North America, and Asia, its simple, practical designs appealed to customers on limited budgets. Founder Ingvar Kamprad’s original goal still guides the brand: bringing well-designed furniture within ordinary people’s reach.\n\n題目：IKEA’s ______________ across Europe and other continents brought its furniture to budget-conscious shoppers, who were drawn to its simple, practical designs.",
+          "options": [],
+          "answer": ["expansion"]
+        },
+        {
+          "id": "19",
+          "question": "【混合題：多選題】From (A) to (F) below, choose the ONES that are true based on the passage.",
+          "options": [
+            "(A) IKEA relied on its employees to assemble furniture in customers’ homes.",
+            "(B) Kamprad’s business focused on selling furniture from the time he founded it.",
+            "(C) The showroom required visitors to place an order before they could try out the furniture.",
+            "(D) A supplier introduced a table that customers could put together without much difficulty.",
+            "(E) The main difficulty with shipping bulky furniture was that customers received the wrong items.",
+            "(F) A designer’s idea of removing the legs from a table helped turn customer assembly into a core part of IKEA’s business."
+          ],
+          "answer": ["D", "F"]
+        },
+        {
+          "id": "20",
+          "question": "【混合題：簡答題】Which phrase in the passage means “represented an important stage in something’s development”?",
+          "options": [],
+          "answer": ["marked a milestone"]
+        },
+        {
+          "id": "21",
+          "question": "【中翻英】這款電動車將於明年春天在國際車展首次亮相。",
+          "options": [],
+          "answer": ["This electric vehicle (car) will make its debut at the international auto show next spring."]
+        },
+        {
+          "id": "22",
+          "question": "【中翻英】許多顧客對這個網站感到沮喪，因為它在結帳時一直當機。",
+          "options": [],
+          "answer": ["Many customers were frustrated with (by) this website because it kept crashing during checkout (when checking out)."]
+        }
+      ],
+      "explanations": {
+        "1": "【答案】(A) nominate\n【中文翻譯】教練決定提名凱文擔任隊長，因為每個人都信任他的領導能力。\n【解題關鍵】句型為 nominate sb. to be + 職位/身分（提名某人擔任……），亦可寫作 nominate sb. as + 職位 或 nominate sb. for + 獎項/職位。後半句提到「信任他的領導能力（trusted his leadership）」，故推知是任命／提名他當隊長。\n【選項字義與延伸補充】\n• (A) nominate (v.) 提名、任命\n  - 衍生詞：nomination (n.) 提名；nominee (n.) 被提名人\n  - 例句：She was nominated for Best Actress at the film festival.（她在影展上獲得最佳女主角提名。）\n• (B) predict (v.) 預測、預言（= forecast / foresee）\n  - 衍生詞：prediction (n.) 預測；predictable (adj.) 可預測的\n  - 搭配：predict the weather / future（預測天氣／未來）\n• (C) confess (v.) 坦白、承認、懺悔\n  - 衍生詞：confession (n.) 坦白、供認\n  - 搭配：confess to + V-ing / N（承認做了某事）\n• (D) withdraw (v.) 撤回、退出、提款（三態：withdraw - withdrew - withdrawn）\n  - 衍生詞：withdrawal (n.) 撤退、提款、戒斷症狀\n  - 搭配：withdraw money from the bank（從銀行提款）；withdraw from the race（退出比賽）",
+        "2": "【答案】(D) halt\n【中文翻譯】在停電導致每台機器都關閉後，工廠的生產停擺了。\n【解題關鍵】come to a halt 為固定慣用語，意為「停止、停頓」（= come to a stop / standstill）。後句 shut down every machine（所有機器關閉）直接呼應生產完全停止。\n【選項字義與延伸補充】\n• (A) legacy (n.) 遺產、傳統、遺留物\n  - 搭配：leave a lasting legacy（留下深遠的遺產／影響）\n• (B) boost (n./v.) 提升、推動、激勵\n  - 搭配：give a boost to...（促進……）；boost confidence / sales（提升信心／銷售額）\n• (C) crack (n./v.) 裂縫、破裂聲；破裂\n  - 搭配：a crack in the wall（牆上的裂縫）\n• (D) halt (n./v.) 停止、停頓；使停止\n  - 搭配：bring sth. to a halt（使某事停頓）；grind to a halt（逐漸停止）",
+        "3": "【答案】(C) derive from\n【中文翻譯】據說這項節慶傳統起源於數世紀前首次舉行的農耕儀式。\n【解題關鍵】句型 S + is said to + V 表示「據說……」。主詞為「節慶傳統」，受詞為「數世紀前的農耕儀式」，語意需表達「源自於、由……演變而來」，故選 derive from（= originate from / stem from）。\n【選項字義與延伸補充】\n• (A) transfer to 轉移到、轉學／轉職到\n  - 搭配：transfer to another school / department（轉學到另一所學校／轉調到另一個部門）\n• (B) beware of 當心、謹防（多用於祈使句或警告標語）\n  - 搭配：Beware of the dog.（內有惡犬，請小心。）\n• (C) derive from 起源於、衍生自（主動語態即可表「源自」，不需用被動）\n  - 衍生詞：derivative (n./adj.) 衍生物；模仿的\n• (D) wander around 四處閒逛、漫步\n  - 辨析：注意拼字勿與 wonder（想知道、奇蹟）混淆。",
+        "4": "【答案】(A) stack\n【中文翻譯】居民開始沿著河岸堆疊沙包，以防發生洪水時保護家園。\n【解題關鍵】受詞為 sandbags（沙包），目的為 in case of a flood（以防萬一發生洪水），符合防災動作的動詞是將沙包一袋袋「整齊堆疊（stack）」起來。\n【選項字義與延伸補充】\n• (A) stack (v./n.) 堆疊、疊放；一疊、一堆\n  - 搭配：stack books / boxes（把書／箱子疊起來）；a stack of papers（一疊文件）\n• (B) tempt (v.) 誘惑、吸引\n  - 衍生詞：temptation (n.) 誘惑\n  - 搭配：be tempted to + V（忍不住想做某事）\n• (C) bargain (v./n.) 討價還價；便宜貨、協議\n  - 搭配：bargain with the seller（與賣家殺價）；a good bargain（划算的買賣）\n• (D) delegate (v./n.) 委派、授權；代表\n  - 衍生詞：delegation (n.) 代表團\n  - 搭配：delegate tasks to team members（將任務委派給團隊成員）",
+        "5": "【答案】(B) breakthrough\n【中文翻譯】經過數個月失敗的談判後，談判代表們終於取得了突破並達成協議。\n【解題關鍵】前方有轉折對比 After months of failed talks（經歷數月失敗的會談後），後方有結果 reached an agreement（達成協議），搭配動詞 made a(n)...，固定搭配為 make a breakthrough（取得重大突破）。\n【選項字義與延伸補充】\n• (A) imperfection (n.) 不完美、瑕疵、缺點（由 perfect 加否定字首 im- 與名詞字尾 -ion 構成）\n• (B) breakthrough (n.) 突破、重大進展\n  - 搭配：a major / scientific breakthrough（重大／科學突破）\n• (C) skyscraper (n.) 摩天大樓（字面意為「刮擦天空之物」）\n• (D) autobiography (n.) 自傳（auto- 自己 + bio- 生命 + graphy 書寫；一般傳記為 biography）",
+        "6": "【答案】(C) deliberate\n【中文翻譯】法官對此案採取審慎的態度，在做出裁決前仔細研究每一項證據。\n【解題關鍵】逗號後的分詞構句 carefully studying every piece of evidence（仔細研究每一份證據）解釋了法官處理案件的方式，對應形容詞 deliberate（深思熟慮的、審慎的；另有「故意的」之意）。\n【選項字義與延伸補充】\n• (A) spiritual (adj.) 心靈的、精神的、宗教的（名詞為 spirit）\n• (B) fortunate (adj.) 幸運的（= lucky；副詞為 fortunately）\n• (C) deliberate (adj./v.) 審慎的、深思熟慮的；故意的（= intentional）；仔細考慮\n  - 衍生詞：deliberately (adv.) 故意地、審慎地；deliberation (n.) 深思熟慮、審議\n• (D) minimal (adj.) 極小的、最低限度的（名詞為 minimum 最小值）",
+        "7": "【答案】(B) distinctive\n【中文翻譯】這位歌手獨特的嗓音讓她的歌從第一個音符就很容易辨認。\n【解題關鍵】後方結果為 easy to recognize from the very first note（從第一個音符就極易辨認），表示她的聲音具有鮮明、與眾不同的特質，故選 distinctive（有特色的、獨特的）。\n【選項字義與延伸補充】\n• (A) functional (adj.) 實用的、功能的、運作正常的\n• (B) distinctive (adj.) 獨特的、有特色的、與眾不同的\n  - 辨析：distinct 側重「明顯不同的、截然分開的」；distinctive 側重「具鮮明特色而易於辨認的」。\n• (C) intelligent (adj.) 聰明的、有才智的（名詞為 intelligence）\n• (D) ambiguous (adj.) 模稜兩可的、含糊不清的（名詞為 ambiguity）",
+        "8": "【答案】(H) beneficial (adj.) 有益的、有利的（常見搭配：be beneficial to... 對……有益）\n【本段中譯】瓶裝水看似是現代的便利產物，但將水在各地之間搬運的習慣卻出人意料地古老。早在現代包裝出現之前，人們就已經在運送他們認為有益健康的水了。\n【文法分析】they thought 為插入語（關係代名詞 which/that 省略，作 was 的主詞），空格位於連綴動詞 was 之後，須填入形容詞作主詞補語，修飾先行詞 water。\n【語意判斷】人們大老遠運送特定的水，是因為認為這種水對身體「有益的（beneficial）」。",
+        "9": "【答案】(D) heal (v.) 治癒、使康復（可作及物或不及物動詞）\n【本段中譯】公元五世紀左右，歐洲和中東的朝聖者開始造訪據傳受過祝福的水井。他們視這些水為神聖之物，並相信它能治癒病人。由於許多人想帶一些回家，每口井都提供帶有獨特印記的專屬陶瓶。這證明了水是真品，也成為這趟旅程的紀念品。\n【文法分析】空格位於助動詞 could 之後、受詞 the sick（病人，the + adj. 表一類人）之前，須填入原形及物動詞。\n【語意判斷】朝聖者認為聖水具有神力，能夠「治癒（heal）」生病的人。",
+        "10": "【答案】(A) token (n.) 紀念品、象徵、代幣（常見搭配：a token of appreciation / gratitude 感謝的象徵）\n【本段中譯】公元五世紀左右，歐洲和中東的朝聖者開始造訪據傳受過祝福的水井。他們視這些水為神聖之物，並相信它能治癒病人。由於許多人想帶一些回家，每口井都提供帶有獨特印記的專屬陶瓶。這證明了水是真品，也成為這趟旅程的紀念品。\n【文法分析】空格前有不定冠詞 a，後方接介系詞片語 of the trip，須填入單數可數名詞。\n【語意判斷】印有獨特標記的陶瓶除了證明水的真偽，也作為朝聖之旅的「紀念品／象徵（token）」。",
+        "11": "【答案】(J) thrived (v.) 興盛、繁榮、茁壯（過去式，原形為 thrive）\n【本段中譯】溫泉小鎮在瓶裝水的興起中扮演了關鍵角色。它們在十五與十六世紀蓬勃發展，當時許多城市衛生條件差且飲水不安全。溫泉區的純淨水富含礦物質，因此遊客想將其帶回家鄉。隨著製玻技術進步，瓶子變得更容易取得，溫泉水便被裝瓶販售。很快地，其他人也在歐洲及更遠的地方展開了類似的商業投資。到了十九世紀，頻繁的疾病爆發讓城市用水顯得充滿風險。許多人選擇瓶裝水來防範疾病。\n【文法分析】主詞為 They（指代前句的 Spa towns），後方接過去時間副詞片語 in the 1400s and 1500s，句子缺少主要動詞，故須填入過去式動詞。\n【語意判斷】因為城市水質差，溫泉小鎮在 15、16 世紀因此「興盛、繁榮（thrived）」。",
+        "12": "【答案】(G) ventures (n.) 商業投資、風險企業、冒險行動（可數名詞複數）\n【文法分析】空格位於及物動詞 began 與形容詞 similar 之後，且前方無冠詞，須填入複數名詞（或不可數名詞）作受詞。\n【語意判斷】溫泉水裝瓶販售成功後，其他人也紛紛效法，展開類似的「商業計畫／投資事業（ventures）」。",
+        "13": "【答案】(C) outbreaks (n.) （疾病、戰爭等的）爆發（可數名詞複數，單數為 outbreak）\n【文法分析】空格位於形容詞 frequent（頻繁的）之後、of disease 之前，且無冠詞，須填入複數可數名詞作主詞。\n【語意判斷】outbreaks of disease 為常見搭配，意為「疾病的爆發」。",
+        "14": "【答案】(I) guard (v./n.) 防範、守衛；警衛（常見搭配：guard against... 防範……）\n【文法分析】空格位於表目的的不定詞 to 之後、介系詞 against 之前，須填入原形不及物動詞。\n【語意判斷】guard against... 為固定片語，意為「防範、抵禦……」，指人們喝瓶裝水以防範疾病。",
+        "15": "【答案】(F) promotion (n.) 推廣、促銷；晉升（動詞為 promote）\n【本段中譯】二十世紀初，一旦城市學會處理自來水並使其在家中飲用安全無虞，瓶裝水的受歡迎程度便隨之下降。瓶裝水的回歸必須等待新技術與明確的推廣行銷。1970 年代發明的輕便 PET 塑膠瓶，幫助重塑了飲料產業。在成功行銷的推動下，瓶裝水在 1970 年代末期強勢回歸。從聖泉到超市貨架，瓶裝水的故事關乎我們對值得信賴之水的持續追尋。\n【文法分析】對等連接詞 and 連接兩個名詞片語 new technology 與 clear ______，因此空格須填入不可數名詞。\n【語意判斷】瓶裝水要重新流行，需要新技術與明確的「推廣／促銷（promotion）」，亦呼應下文的 successful marketing（成功的行銷）。",
+        "16": "【答案】(E) reshape (v.) 重塑、改造（re- 重新 + shape 塑造）\n【文法分析】動詞 helped 後可直接接原形動詞（help + V），後方接名詞受詞 the beverage industry，故須填入原形及物動詞。\n【語意判斷】輕量化的 PET 寶特瓶徹底改變了飲料包裝與銷售方式，幫助「重塑（reshape）」了整個飲料產業。",
+        "17": "【答案】(B) comeback (n.) 東山再起、復出、回歸（常見搭配：make a comeback 重振旗鼓）\n【文法分析】空格位於冠詞 a 與形容詞 strong 之後，須填入單數可數名詞。\n【語意判斷】make a strong comeback 為固定慣用語，意為「強勢回歸、東山再起」，呼應前文提到的 Bottled water’s return。",
+        "18": "【答案】expansion（5 分）\n【選文全譯】\n第一段：逛一趟宜家家居（IKEA）往往會變成一趟買得比預期還多的購物之旅。這個瑞典品牌的背後，是一個關於「讓優質家具變得價格親民」的故事。英格瓦．坎普拉（Ingvar Kamprad）於 1943 年創立這家公司，當時他年僅 17 歲。起初，他販售鋼筆和手錶等日常用品。1948 年，他將家具納入產品線。為了在維持品質的同時壓低價格，他安排工廠直接將訂單商品寄送給買家。\n第二段：然而，郵寄大型家具帶來了難題。運輸成本高昂，且商品經常在送達時已經損壞。一位瑞典供應商提供了解決方案：一款買家可以輕鬆將零件組裝起來的桌子。公司隨後在型錄中增加了「平板包裝」的選項。後來，設計師吉利斯．倫德格倫（Gillis Lundgren）拆掉一張桌子的桌腳，好把它塞進自己的車裡。他這個實用的點子，促使「精巧包裝」與「顧客自行組裝」成為這門生意的核心。這些方法降低了配送費用，讓購物者能以更低的價格購買。\n第三段：IKEA 在 1953 年立下了一座里程碑，當時其第一間展示間開幕了。訪客可以親自檢視並試用商品，而不必單靠型錄上的圖片，這讓他們在購買前就能判斷品質。隨著公司版圖擴張至歐洲、北美和亞洲，其簡約、實用的設計吸引了預算有限的顧客。創辦人英格瓦．坎普拉的初衷至今仍引領著這個品牌：讓設計精良的家具觸手可及，走入尋常百姓家。\n\n【句構與詞性轉換解析】\n1. 空格位於所有格 IKEA’s 之後，並與介系詞片語 across Europe and other continents 共同構成句子的主詞（動詞為 brought），因此空格必須填入名詞。\n2. 回溯原文第三段第三句：As the company expanded across Europe, North America, and Asia, its simple, practical designs appealed to customers on limited budgets.\n3. 題目將副詞子句 As the company expanded across Europe... 改寫為名詞片語 IKEA’s expansion across Europe...，因此需將原形／過去式動詞 expand / expanded 轉換為名詞 expansion（擴張、版圖擴大）。\n4. 提醒：題目嚴格規定「限填一個單詞（word）」，切勿多寫冠詞或介系詞。",
+        "19": "【答案】(D)、(F)（8 分，多選題）\n【逐項驗證與原文依據】\n• (A) 錯誤：選項稱「IKEA 仰賴員工到顧客家中組裝家具」。但原文第二段明確指出是 customer assembly（顧客自行組裝），並非員工到府組裝。\n• (B) 錯誤：選項稱「坎普拉的生意從創立之初就專注於販售家具」。但原文第一段指出他在 1943 年創立公司時最初販售鋼筆、手錶等日常用品（At first, he sold everyday goods, including pens and watches.），直到 1948 年才加入家具。\n• (C) 錯誤：選項稱「展示間要求訪客必須先下單才能試用家具」。但原文第三段指出訪客在購買前就能親自檢視並試用商品以判斷品質（let them judge quality before buying）。\n• (D) 正確：選項稱「一位供應商推出了一款顧客可以不費吹灰之力組裝起來的桌子」。完全對應原文第二段第三句：One Swedish supplier offered a solution: a table whose parts buyers could easily join together.（其中 easily join together 換句話說為 put together without much difficulty）。\n• (E) 錯誤：選項稱「運送大型家具的主要困難在於顧客收到錯誤的商品」。但原文第二段第二句指出困難在於「運費高昂且商品經常受損」（Transport was costly, and products often arrived damaged.），並未提及寄錯商品。\n• (F) 正確：選項稱「一位設計師拆掉桌腳的點子，促使顧客自行組裝成為 IKEA 業務的核心」。完全對應原文第二段第五、六句：Later, designer Gillis Lundgren took the legs off a table to fit it into his car. His practical idea helped make compact packaging and customer assembly central to the business.（其中 took the legs off 對應 removing the legs from，central to 對應 a core part of）。",
+        "20": "【答案】marked a milestone（5 分）\n【解題分析】\n1. 題幹定義為「在某事物的發展中代表一個重要階段（represented an important stage in something’s development）」，注意該定義使用過去式動詞 represented。\n2. 尋找原文中表達「寫下重要里程碑／代表發展關鍵階段」的動詞片語，即可鎖定第三段第一句：IKEA marked a milestone in 1953, when its first showroom opened.\n3. 抄錄該動詞片語 marked a milestone 即可（時態與題幹的 represented 完全一致；若寫原形 mark a milestone 語意亦通，但大考簡答題直接擷取原文形態最不容易被扣分）。",
+        "21": "【參考譯文】This electric vehicle (car) will make its debut at the international auto show next spring.\n【分塊拆解與文法重點】\n1. 這款電動車：This electric vehicle（簡稱 EV）或 This electric car\n2. 將於明年春天：時間副詞 next spring 表示未來時間，動詞須使用簡單未來式 will + V。\n3. 首次亮相：常見道地表達為 make its debut（或直接用不及物動詞 debut：will debut at...）。注意 debut 發音為 /ˈdeɪbjuː/，字尾 t 不發音。\n4. 在國際車展：地點為特定展覽活動，介系詞用 at，名詞為 the international auto show 或 the international car show。\n【易錯點提醒】\n切勿將「亮相」逐字直譯成 first show face 或 first appear（較不自然），使用 make its debut 是最精準的新聞與商業英文搭配。",
+        "22": "【參考譯文】Many customers were frustrated with (by) this website because it kept crashing during checkout (when checking out).\n【分塊拆解與文法重點】\n1. 許多顧客對……感到沮喪：\n   - 主詞為 Many customers（可數名詞複數，用 Many 修飾）。\n   - 「某人對……感到沮喪／挫敗」用過去分詞形容詞 frustrated，介系詞搭配 with 或 by：be frustrated with / by...（若是描述「這個網站令人沮喪」，主詞為事物時才用 frustrating）。\n   - 時態：句意描述顧客在結帳過程中遇到的糟糕經歷，主從句皆用過去式（were... kept...）最為自然；若視為一般性抱怨事實，主句用現在式 are 亦可接受。\n2. 因為它……一直當機：\n   - 連接詞 because 引導原因副詞子句。\n   - 「一直重複做某事（帶有抱怨、煩躁語氣）」的標準句型為 keep + V-ing，搭配電腦／網站「當機」的動詞 crash，即寫作 kept crashing。\n3. 在結帳時：\n   - 名詞片語寫法：during checkout 或 at checkout（checkout 作不可數名詞表「結帳過程」）。\n   - 分詞構句寫法：when checking out 或 while checking out。\n【易錯點提醒】\n避免誤用 frustrating 修飾人（customers）。「一直當機」建議用 kept crashing，比 always crashed 更能傳達「接連不斷、反覆發生」的語氣。"
+      }
+    };
+
+    // =========================================================================
+    // 2. 狀態管理與 localStorage 持久化
+    // =========================================================================
+    const STORAGE_KEYS = {
+      BANKS: 'sqb_classic_banks_v1',
+      HISTORY: 'sqb_classic_history_v1',
+      MISTAKES: 'sqb_classic_mistakes_v1',
+      GH_CONFIG: 'sqb_classic_gh_config_v1',
+      GH_CACHE: 'sqb_classic_gh_cache_v1',
+      GH_META: 'sqb_classic_gh_meta_v1'
+    };
+
+    const state = {
+      tab: 'banks',        // banks | import | history | mistakes
+      view: 'list',        // list | setup | quiz | result | historyDetail
+      banks: [],           // 本機匯入與內建範例題庫
+      githubBanks: [],     // 從 GitHub 倉庫自動掃描到的題庫
+      ghConfig: { owner: '', repo: '', branch: '', rootFolder: '', token: '' },
+      ghMeta: { lastSync: null, branchUsed: '', owner: '', repo: '', syncing: false, error: '' },
+      folderFilter: 'ALL', // 首頁資料夾篩選
+      searchQuery: '',     // 首頁關鍵字搜尋
+      collapsedFolders: {},// 首頁折疊中的資料夾
+      history: [],
+      mistakes: [],        // [{ bankId, bankTitle, questionId, wrongCount, lastWrongAt }]
+      setup: null,         // 測驗設定狀態
+      quiz: null,          // 進行中的測驗狀態
+      resultRecord: null,  // 結算或歷史檢視紀錄
+      resultOnlyWrong: false,
+      importDraft: null,   // 匯入解析預覽暫存
+      mistakeFilterBank: 'ALL',
+      expandedMistakes: {},
+      mobileNavGridOpen: false,
+      timerInterval: null
+    };
+
+    // 取得合併後的所有題庫（GitHub 題庫優先，接著本機與範例題庫）
+    function getAllBanks() {
+      return [...state.githubBanks, ...state.banks];
+    }
+
+    function findBankById(bankId) {
+      return getAllBanks().find(b => b.id === bankId);
+    }
+
+    // 工具：HTML 跳脫
+    function escapeHtml(str) {
+      if (str === null || str === undefined) return '';
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    // 工具：格式化時間（秒 -> MM:SS）
+    function formatDuration(sec) {
+      const s = Math.max(0, Math.floor(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    // 工具：格式化日期時間
+    function formatDateTime(ts) {
+      const d = new Date(ts);
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      const h = String(d.getHours()).padStart(2, '0');
+      const min = String(d.getMinutes()).padStart(2, '0');
+      return `${y}/${m}/${day} ${h}:${min}`;
+    }
+
+    // 工具：歸納大題名稱（自動依據開頭【...】）
+    function extractCategory(qText) {
+      const match = String(qText || '').trim().match(/^【([^】]+)】/);
+      if (!match) return '一般題目';
+      let raw = match[1].trim();
+      // 處理如「文意選填 第 8 題」 -> 「文意選填」
+      raw = raw.replace(/\s*第\s*\d+\s*題.*$/, '').trim();
+      // 處理如「混合題：填充題（限填一個單詞）」 -> 「混合題」
+      if (raw.includes('：')) raw = raw.split('：')[0].trim();
+      else if (raw.includes(':')) raw = raw.split(':')[0].trim();
+      return raw || '一般題目';
+    }
+
+    // 工具：判斷題型
+    function getQuestionType(q) {
+      if (!q.options || q.options.length === 0) return 'text';
+      if (Array.isArray(q.answer) && q.answer.length > 1) return 'multiple';
+      return 'single';
+    }
+
+    function getQuestionTypeLabel(type) {
+      if (type === 'single') return '單選題';
+      if (type === 'multiple') return '多選題';
+      return '非選／填充／翻譯';
+    }
+
+    // 工具：判斷是否為長句翻譯（需參考譯文＋自評）
+    function isSelfGradeText(q) {
+      if (getQuestionType(q) !== 'text') return false;
+      const ans = (q.answer && q.answer[0]) ? String(q.answer[0]) : '';
+      if (q.question.includes('中翻英') || q.question.includes('翻譯') || q.question.includes('英翻中')) {
+        return true;
+      }
+      return ans.length > 32 || ans.includes('(') || ans.split(/\s+/).length >= 6;
+    }
+
+    // 工具：正規化選項（相容字串陣列與物件陣列）
+    function normalizeOptions(options) {
+      if (!Array.isArray(options)) return [];
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      return options.map((opt, idx) => {
+        if (typeof opt === 'object' && opt !== null) {
+          const key = String(opt.key || opt.label || letters[idx] || (idx + 1)).toUpperCase();
+          const text = String(opt.text || opt.value || opt.content || '').trim();
+          return { key, text };
+        }
+        const raw = String(opt).trim();
+        // 匹配 (A) xxx 或 A. xxx 或 A) xxx
+        const m = raw.match(/^\(?([A-Za-z])\)?[\.\s\)\、]+(.*)$/);
+        if (m) {
+          return { key: m[1].toUpperCase(), text: m[2].trim() };
+        }
+        return { key: letters[idx] || String(idx + 1), text: raw };
+      });
+    }
+
+    // 工具：正規化整個題庫結構（相容外層 explanations 與題目內嵌 explanation）
+    function normalizeBank(raw, forcedId = null, extraMeta = {}) {
+      const id = forcedId || raw.id || ('bank_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6));
+      const title = String(raw.title || '未命名題庫').trim();
+      const expMap = (raw.explanations && typeof raw.explanations === 'object') ? raw.explanations : {};
+      const questions = (Array.isArray(raw.questions) ? raw.questions : []).map((q, idx) => {
+        const qid = String(q.id !== undefined && q.id !== null && String(q.id).trim() !== '' ? q.id : (idx + 1));
+        const options = normalizeOptions(q.options || []);
+        let answer = [];
+        if (Array.isArray(q.answer)) {
+          answer = q.answer.map(a => String(a).trim()).filter(Boolean);
+        } else if (q.answer !== undefined && q.answer !== null) {
+          const s = String(q.answer).trim();
+          if (options.length > 0 && s.includes(',')) {
+            answer = s.split(',').map(x => x.trim().toUpperCase()).filter(Boolean);
+          } else if (s) {
+            answer = [s];
+          }
+        }
+        // 選擇題答案統一轉大寫字母
+        if (options.length > 0) {
+          answer = answer.map(a => a.replace(/[\(\)\.\s]/g, '').toUpperCase());
+        }
+        const explanation = String(q.explanation || expMap[qid] || '').trim();
+        const questionText = String(q.question || '').trim();
+        return {
+          id: qid,
+          question: questionText,
+          category: extractCategory(questionText),
+          options,
+          answer,
+          explanation
+        };
+      });
+      return {
+        id,
+        title,
+        folder: extraMeta.folder || raw.folder || (id === SAMPLE_BANK_ID ? '範例題庫 / 常春藤解析英語' : '本機匯入'),
+        source: extraMeta.source || raw.source || (id === SAMPLE_BANK_ID ? 'sample' : 'local'),
+        filePath: extraMeta.filePath || raw.filePath || '',
+        createdAt: raw.createdAt || Date.now(),
+        questions
+      };
+    }
+
+    // 工具：題幹格式化（文意選填空格高亮）
+    function formatQuestionText(q) {
+      let text = escapeHtml(q.question || '');
+      // 嘗試偵測當前文意選填題號
+      let currentNum = null;
+      const m = (q.question || '').match(/【文意選填\s*第\s*(\d+)\s*題】/);
+      if (m) currentNum = m[1];
+      else if (/^\d+$/.test(String(q.id))) currentNum = String(q.id);
+
+      // 高亮 __數字__
+      text = text.replace(/__(\d+)__/g, (_, num) => {
+        if (currentNum && num === currentNum) {
+          return `<span class="inline-flex items-center px-2 py-0.5 mx-0.5 rounded-md bg-indigo-100 text-indigo-800 border-2 border-indigo-400 font-bold shadow-sm">__${num}__</span>`;
+        }
+        return `<span class="inline-flex items-center px-1.5 py-0.5 mx-0.5 rounded bg-slate-100 text-slate-600 border border-slate-200 font-semibold">__${num}__</span>`;
+      });
+
+      // 將開頭的 【...】 轉為清爽標題徽章
+      text = text.replace(/^【([^】]+)】\n?/, (_, tag) => {
+        return `<div class="mb-2.5"><span class="inline-block px-2.5 py-1 rounded-md text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">${tag}</span></div>`;
+      });
+
+      return text;
+    }
+
+    // 工具：詳解格式化（自動加粗高亮【段落標題】）
+    function formatExplanationHtml(text) {
+      if (!text) return '<span class="text-slate-400 italic">本題暫無詳解。</span>';
+      let safe = escapeHtml(text);
+      safe = safe.replace(/【([^】]+)】/g, '<span class="inline-block font-bold text-indigo-900 bg-indigo-100/90 px-1.5 py-0.5 rounded text-xs mr-1 my-0.5">【$1】</span>');
+      return safe;
+    }
+
+    // 工具：載入與儲存 localStorage
+    function loadAllData() {
+      try {
+        const b = localStorage.getItem(STORAGE_KEYS.BANKS);
+        const h = localStorage.getItem(STORAGE_KEYS.HISTORY);
+        const m = localStorage.getItem(STORAGE_KEYS.MISTAKES);
+        const gc = localStorage.getItem(STORAGE_KEYS.GH_CONFIG);
+        const gcache = localStorage.getItem(STORAGE_KEYS.GH_CACHE);
+        const gmeta = localStorage.getItem(STORAGE_KEYS.GH_META);
+        state.banks = b ? JSON.parse(b).map(x => normalizeBank(x, x.id)) : [];
+        state.history = h ? JSON.parse(h) : [];
+        state.mistakes = m ? JSON.parse(m) : [];
+        if (gc) state.ghConfig = { ...state.ghConfig, ...JSON.parse(gc) };
+        if (gcache) state.githubBanks = JSON.parse(gcache).map(x => normalizeBank(x, x.id));
+        if (gmeta) state.ghMeta = { ...state.ghMeta, ...JSON.parse(gmeta), syncing: false, error: '' };
+      } catch (e) {
+        state.banks = [];
+        state.githubBanks = [];
+        state.history = [];
+        state.mistakes = [];
+      }
+      if (!state.banks || state.banks.length === 0) {
+        state.banks = [normalizeBank(SAMPLE_BANK_RAW, SAMPLE_BANK_ID, { folder: '範例題庫 / 常春藤解析英語', source: 'sample' })];
+        saveBanks();
+      }
+      updateMistakeBadges();
+    }
+
+    function saveBanks() {
+      localStorage.setItem(STORAGE_KEYS.BANKS, JSON.stringify(state.banks));
+    }
+    function saveHistory() {
+      localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(state.history));
+    }
+    function saveMistakes() {
+      localStorage.setItem(STORAGE_KEYS.MISTAKES, JSON.stringify(state.mistakes));
+      updateMistakeBadges();
+    }
+    function saveGitHubConfig() {
+      localStorage.setItem(STORAGE_KEYS.GH_CONFIG, JSON.stringify(state.ghConfig));
+    }
+    function saveGitHubCache() {
+      localStorage.setItem(STORAGE_KEYS.GH_CACHE, JSON.stringify(state.githubBanks));
+      localStorage.setItem(STORAGE_KEYS.GH_META, JSON.stringify({
+        lastSync: state.ghMeta.lastSync,
+        branchUsed: state.ghMeta.branchUsed,
+        owner: state.ghMeta.owner,
+        repo: state.ghMeta.repo
+      }));
+    }
+
+    // 核心介面控制：計時器停止、徽章更新、分頁切換、彈窗、提示與主渲染函式
+    function stopQuizTimer() {
+      if (state.timerInterval) {
+        clearInterval(state.timerInterval);
+        state.timerInterval = null;
+      }
+    }
+
+    function updateMistakeBadges() {
+      const count = getResolvedMistakes().length;
+      const desktopBadge = document.getElementById('navMistakeBadge');
+      const mobileBadge = document.getElementById('mobileMistakeBadge');
+      [desktopBadge, mobileBadge].forEach(el => {
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = count;
+          el.classList.remove('hidden');
+        } else {
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function switchTab(tabName) {
+      if (state.view === 'quiz' && state.quiz && !state.quiz.submitted && tabName !== 'banks') {
+        showConfirm('離開測驗', '目前測驗尚未交卷，離開後作答進度將不會保留，確定要切換分頁嗎？', () => {
+          stopQuizTimer();
+          state.quiz = null;
+          state.tab = tabName;
+          state.view = 'list';
+          render();
+        }, '確定離開', true);
+        return;
+      }
+      if (state.view === 'quiz') {
+        stopQuizTimer();
+        state.quiz = null;
+      }
+      state.tab = tabName;
+      state.view = 'list';
+      render();
+    }
+
+    function toggleMobileNav(forceOpen) {
+      const nav = document.getElementById('mobileNav');
+      if (!nav) return;
+      if (typeof forceOpen === 'boolean') {
+        nav.classList.toggle('hidden', !forceOpen);
+      } else {
+        nav.classList.toggle('hidden');
+      }
+    }
+
+    function openModal({ title = '提示', maxWidth = 'max-w-2xl', bodyHtml = '', buttons = null }) {
+      const overlay = document.getElementById('modalOverlay');
+      const box = document.getElementById('modalBox');
+      const titleEl = document.getElementById('modalTitle');
+      const bodyEl = document.getElementById('modalBody');
+      const footerEl = document.getElementById('modalFooter');
+      if (!overlay || !box) return;
+
+      box.className = `bg-white rounded-2xl border border-slate-200 shadow-xl w-full ${maxWidth} max-h-[85vh] flex flex-col overflow-hidden fade-in`;
+      titleEl.textContent = title;
+      bodyEl.innerHTML = bodyHtml;
+      footerEl.innerHTML = '';
+
+      const btnList = Array.isArray(buttons) && buttons.length > 0
+        ? buttons
+        : [{ label: '關閉', className: 'px-4 py-2 rounded-lg bg-slate-800 text-white hover:bg-slate-900 text-sm font-medium transition', onClick: closeModal }];
+
+      btnList.forEach(b => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.textContent = b.label;
+        btn.className = b.className || 'px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium transition';
+        btn.onclick = () => { if (typeof b.onClick === 'function') b.onClick(); };
+        footerEl.appendChild(btn);
+      });
+
+      overlay.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      const overlay = document.getElementById('modalOverlay');
+      if (overlay) overlay.classList.add('hidden');
+    }
+
+    function showConfirm(title, message, onConfirm, confirmLabel = '確定', isDanger = false) {
+      openModal({
+        title,
+        maxWidth: 'max-w-md',
+        bodyHtml: `<p class="text-sm text-slate-600 leading-relaxed">${escapeHtml(message)}</p>`,
+        buttons: [
+          {
+            label: '取消',
+            className: 'px-4 py-2 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 text-sm font-medium transition',
+            onClick: closeModal
+          },
+          {
+            label: confirmLabel,
+            className: isDanger
+              ? 'px-4 py-2 rounded-lg bg-rose-600 text-white hover:bg-rose-700 text-sm font-semibold transition'
+              : 'px-4 py-2 rounded-lg bg-indigo-600 text-white hover:bg-indigo-700 text-sm font-semibold transition',
+            onClick: () => {
+              closeModal();
+              if (typeof onConfirm === 'function') onConfirm();
+            }
+          }
+        ]
+      });
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toastContainer');
+      if (!container) return;
+      const colors = {
+        success: 'bg-emerald-600 text-white',
+        error: 'bg-rose-600 text-white',
+        warning: 'bg-amber-600 text-white',
+        info: 'bg-slate-800 text-white'
+      };
+      const toast = document.createElement('div');
+      toast.className = `pointer-events-auto px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium fade-in ${colors[type] || colors.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transition = 'opacity 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3000);
+    }
+
+    function updateNavActiveStyles() {
+      document.querySelectorAll('#desktopNav .nav-btn').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = active
+          ? 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold bg-white text-indigo-600 shadow-sm transition flex items-center gap-1.5'
+          : 'nav-btn px-4 py-2 rounded-lg text-sm font-medium text-slate-600 hover:text-slate-900 transition flex items-center gap-1.5';
+      });
+      document.querySelectorAll('#mobileNav .nav-btn-mobile').forEach(btn => {
+        const active = btn.dataset.tab === state.tab;
+        btn.className = active
+          ? 'nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-semibold bg-indigo-50 text-indigo-700 flex items-center justify-between'
+          : 'nav-btn-mobile w-full text-left px-3 py-2.5 rounded-lg text-sm font-medium text-slate-600 hover:bg-slate-50 flex items-center justify-between';
+      });
+    }
+
+    function render() {
+      const container = document.getElementById('appContainer');
+      if (!container) return;
+      updateNavActiveStyles();
+      updateMistakeBadges();
+
+      try {
+        if (state.view === 'setup' && state.setup) {
+          container.innerHTML = renderQuizSetupView();
+        } else if (state.view === 'quiz' && state.quiz) {
+          container.innerHTML = renderQuizActiveView();
+        } else if ((state.view === 'result' || state.view === 'historyDetail') && state.resultRecord) {
+          container.innerHTML = renderResultView();
+        } else if (state.tab === 'import') {
+          container.innerHTML = renderImportView();
+          bindImportDropzone();
+        } else if (state.tab === 'history') {
+          container.innerHTML = renderHistoryView();
+        } else if (state.tab === 'mistakes') {
+          container.innerHTML = renderMistakesView();
+        } else {
+          container.innerHTML = renderBanksView();
+        }
+      } catch (err) {
+        console.error('渲染畫面錯誤:', err);
+        container.innerHTML = `
+          <div class="bg-rose-50 border border-rose-200 rounded-2xl p-6 text-rose-800 space-y-2">
+            <div class="font-bold">畫面渲染時發生錯誤</div>
+            <div class="text-xs font-mono">${escapeHtml(err && err.message ? err.message : String(err))}</div>
+          </div>
+        `;
+      }
+    }
+
+    // =========================================================================
+    // 8. 視圖三：結算與歷史詳解頁（支援只看錯題與翻譯自評補打）
+    // =========================================================================
+    function renderResultView() {
+      const rec = state.resultRecord;
+      if (!rec) return '';
+
+      const wrongCount = rec.details.filter(d => d.isCorrect === false).length;
+      const pendingCount = rec.details.filter(d => d.isCorrect === null).length;
+      const filteredDetails = state.resultOnlyWrong
+        ? rec.details.filter(d => d.isCorrect !== true)
+        : rec.details;
+
+      const scoreColor = rec.score >= 80 ? 'text-emerald-600' : (rec.score >= 60 ? 'text-amber-600' : 'text-rose-600');
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6 fade-in">
+          <!-- 返回列 -->
+          <div class="flex items-center justify-between">
+            <button onclick="state.view='list'; render();" class="inline-flex items-center gap-1.5 text-sm font-medium text-slate-600 hover:text-indigo-600 transition">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 19.5L8.25 12l7.5-7.5" /></svg>
+              ${state.view === 'historyDetail' ? '返回作答紀錄' : '返回題庫中心'}
+            </button>
+            <span class="text-xs text-slate-400">${formatDateTime(rec.submittedAt)}</span>
+          </div>
+
+          <!-- 成績總覽卡片 -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 sm:p-8">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-6">
+              <div>
+                <div class="inline-flex items-center gap-2 mb-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-100">
+                    ${rec.mode === 'practice' ? '即時練習' : '正式模擬考'}
+                  </span>
+                  ${rec.autoTimeout ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-50 text-amber-700 border border-amber-200">時間到自動交卷</span>' : ''}
+                </div>
+                <h1 class="text-xl font-bold text-slate-900">${escapeHtml(rec.bankTitle)}</h1>
+                <p class="text-sm text-slate-500 mt-1">
+                  作答耗時 ${formatDuration(rec.durationSec)} · 共 ${rec.total} 題
+                  ${pendingCount > 0 ? ` · <span class="text-amber-600 font-medium">尚有 ${pendingCount} 題翻譯待自評</span>` : ''}
+                </p>
+              </div>
+
+              <div class="flex items-center gap-6 shrink-0">
+                <div class="text-center">
+                  <div class="text-xs text-slate-500 mb-0.5">測驗得分</div>
+                  <div class="text-4xl font-bold ${scoreColor}">${rec.score}<span class="text-base font-medium text-slate-400 ml-0.5">分</span></div>
+                </div>
+                <div class="h-12 w-px bg-slate-200"></div>
+                <div class="space-y-1 text-sm">
+                  <div class="text-emerald-600 font-semibold">答對：${rec.correctCount} 題</div>
+                  <div class="text-rose-600 font-semibold">答錯：${wrongCount} 題</div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 操作列 -->
+            <div class="mt-6 pt-5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-3">
+              <label class="inline-flex items-center gap-2 cursor-pointer text-sm font-medium text-slate-700 select-none">
+                <input type="checkbox" ${state.resultOnlyWrong ? 'checked' : ''} onchange="state.resultOnlyWrong=this.checked; render();"
+                  class="w-4 h-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                只看錯題 / 待自評題目 (${wrongCount + pendingCount})
+              </label>
+
+              <div class="flex flex-wrap gap-2">
+                ${wrongCount > 0 ? `
+                  <button onclick="retryWrongFromRecord('${rec.id}')" class="px-4 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-sm font-semibold transition">
+                    重練本次錯題 (${wrongCount})
+                  </button>
+                ` : ''}
+                <button onclick="openQuizSetup('${rec.bankId}')" class="px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition">
+                  再測一次
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 逐題檢討卡片清單 -->
+          <div class="space-y-4">
+            ${filteredDetails.length === 0 ? `
+              <div class="bg-white rounded-2xl border border-slate-200 p-10 text-center text-slate-500">
+                太棒了！本次測驗沒有錯題。
+              </div>
+            ` : filteredDetails.map((d, listIdx) => {
+              const origIndex = rec.details.indexOf(d);
+              const badge = d.isCorrect === true
+                ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">✓ 答對</span>'
+                : d.isCorrect === false
+                  ? '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">✕ 答錯</span>'
+                  : '<span class="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">待自評</span>';
+
+              const userAnsDisplay = Array.isArray(d.userAnswer)
+                ? (d.userAnswer.length ? d.userAnswer.join(', ') : '（未作答）')
+                : (String(d.userAnswer || '').trim() || '（未作答）');
+
+              return `
+                <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                  <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2">
+                      <span class="text-xs font-bold text-slate-500">第 ${origIndex + 1} 題（原題號 #${escapeHtml(d.questionId)}）</span>
+                      <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(d.category)}</span>
+                    </div>
+                    ${badge}
+                  </div>
+
+                  <div class="text-slate-900 text-[15px] leading-relaxed whitespace-pre-line">
+                    ${formatQuestionText({ id: d.questionId, question: d.question })}
+                  </div>
+
+                  ${d.options && d.options.length > 0 ? `
+                    <div class="grid ${d.options.length >= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2">
+                      ${d.options.map(o => {
+                        const isAns = d.answer.includes(o.key);
+                        const isPicked = Array.isArray(d.userAnswer) && d.userAnswer.includes(o.key);
+                        let cls = 'bg-slate-50/70 border-slate-200 text-slate-600';
+                        if (isAns) cls = 'bg-emerald-50 border-emerald-300 text-emerald-900 font-medium';
+                        else if (isPicked && !isAns) cls = 'bg-rose-50 border-rose-300 text-rose-900';
+                        return `
+                          <div class="px-3.5 py-2 rounded-xl border text-sm flex items-start gap-2 ${cls}">
+                            <span class="font-bold">(${o.key})</span>
+                            <span class="flex-1">${escapeHtml(o.text)}</span>
+                            ${isAns ? '<span class="text-xs text-emerald-700 font-semibold shrink-0">正解</span>' : ''}
+                            ${isPicked && !isAns ? '<span class="text-xs text-rose-600 font-semibold shrink-0">您的選擇</span>' : ''}
+                          </div>
+                        `;
+                      }).join('')}
+                    </div>
+                  ` : `
+                    <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-2 text-sm">
+                      <div><span class="text-slate-500">您的作答：</span><span class="font-medium text-slate-900">${escapeHtml(userAnsDisplay)}</span></div>
+                      <div><span class="text-emerald-700 font-medium">參考答案：</span><span class="font-semibold text-emerald-800">${escapeHtml(d.answer.join(' / '))}</span></div>
+                      ${d.isSelfGrade ? `
+                        <div class="pt-2 border-t border-slate-200 flex flex-wrap items-center gap-2">
+                          <span class="text-xs text-slate-500">自評結果：</span>
+                          <button onclick="updateRecordSelfGrade('${rec.id}', ${origIndex}, true)"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${d.isCorrect === true ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-emerald-700 border-emerald-300 hover:bg-emerald-50'}">
+                            ✓ 標記為答對
+                          </button>
+                          <button onclick="updateRecordSelfGrade('${rec.id}', ${origIndex}, false)"
+                            class="px-3 py-1 rounded-lg text-xs font-semibold border transition ${d.isCorrect === false ? 'bg-rose-600 text-white border-rose-600' : 'bg-white text-rose-700 border-rose-300 hover:bg-rose-50'}">
+                            ✕ 標記為答錯
+                          </button>
+                        </div>
+                      ` : ''}
+                    </div>
+                  `}
+
+                  <!-- 詳解區塊 -->
+                  <div class="p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 border-l-4 border-l-indigo-500">
+                    <div class="text-xs font-bold text-indigo-700 mb-1.5">詳解</div>
+                    <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${formatExplanationHtml(d.explanation)}</div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function updateRecordSelfGrade(recordId, detailIdx, isCorrect) {
+      const rec = state.history.find(r => r.id === recordId);
+      if (!rec) return;
+      const d = rec.details[detailIdx];
+      d.isCorrect = isCorrect;
+      rec.correctCount = rec.details.filter(x => x.isCorrect === true).length;
+      rec.score = Math.round((rec.correctCount / rec.total) * 100);
+      if (isCorrect === false) {
+        addOrUpdateMistake(rec.bankId, rec.bankTitle, d.questionId);
+        saveMistakes();
+      }
+      saveHistory();
+      state.resultRecord = rec;
+      render();
+    }
+
+    function retryWrongFromRecord(recordId) {
+      const rec = state.history.find(r => r.id === recordId);
+      if (!rec) return;
+      const wrongItems = rec.details.filter(d => d.isCorrect === false).map(d => ({
+        id: d.questionId,
+        question: d.question,
+        category: d.category,
+        options: d.options,
+        answer: d.answer,
+        explanation: d.explanation
+      }));
+      if (wrongItems.length === 0) return;
+      launchQuiz({
+        bankId: rec.bankId,
+        bankTitle: `${rec.bankTitle}（錯題重練）`,
+        questions: wrongItems,
+        quizMode: 'practice'
+      });
+    }
+
+    // =========================================================================
+    // 9. 視圖四：匯入題庫中心（JSON / CSV 拖曳與貼上、範本下載、預覽檢查）
+    // =========================================================================
+    function renderImportView() {
+      const draft = state.importDraft;
+      return `
+        <div class="max-w-4xl mx-auto space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">匯入題庫</h1>
+              <p class="text-sm text-slate-500 mt-1">支援 JSON 與 CSV 檔案上傳或直接貼上文字，相容外層 explanations 對應與內嵌詳解。</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="downloadJsonTemplate()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-sm transition">
+                下載 JSON 範本
+              </button>
+              <button onclick="downloadCsvTemplate()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs sm:text-sm font-medium shadow-sm transition">
+                下載 CSV 範本
+              </button>
+            </div>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-5">
+            <!-- 拖曳上傳區 -->
+            <div id="importDropzone"
+              class="border-2 border-dashed border-slate-300 hover:border-indigo-400 rounded-2xl p-8 text-center transition bg-slate-50/50 cursor-pointer"
+              onclick="document.getElementById('importFileInput').click()">
+              <input type="file" id="importFileInput" accept=".json,.csv,.txt" class="hidden" onchange="handleImportFile(event)" />
+              <div class="w-12 h-12 rounded-2xl bg-indigo-50 text-indigo-600 mx-auto flex items-center justify-center mb-3">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" /></svg>
+              </div>
+              <div class="text-sm font-semibold text-slate-800">點擊選擇檔案，或將 JSON / CSV 檔案拖曳至此</div>
+              <div class="text-xs text-slate-400 mt-1">支援 UTF-8 編碼（CSV 欄位：id, question, options, answer, explanation）</div>
+            </div>
+
+            <!-- 純文字貼上區 -->
+            <div class="space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-sm font-bold text-slate-800">或直接貼上 JSON / CSV 內容</label>
+                <button onclick="clearImportArea()" class="text-xs text-slate-400 hover:text-slate-600">清空內容</button>
+              </div>
+              <textarea id="importRawTextarea" rows="7" placeholder="貼上 JSON 物件或 CSV 內容..."
+                class="w-full p-4 rounded-xl border border-slate-300 bg-white font-mono text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+              <div class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 pt-1">
+                <input id="importCustomTitle" type="text" placeholder="自訂題庫名稱（選填，若 JSON 已有 title 則優先採用）"
+                  class="flex-1 px-3.5 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500" />
+                <button onclick="parseImportTextarea()" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition shrink-0">
+                  解析並預覽
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- 解析預覽與錯誤檢查 -->
+          ${draft ? `
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4 fade-in">
+              <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+                <div>
+                  <div class="text-xs font-semibold text-emerald-600">解析完成 · 預覽結果</div>
+                  <h2 class="text-lg font-bold text-slate-900 mt-0.5">${escapeHtml(draft.bank.title)}</h2>
+                  <div class="text-xs text-slate-500 mt-1">
+                    資料夾：<strong class="text-slate-700">${escapeHtml(draft.bank.folder || '本機匯入')}</strong> ·
+                    有效題目：<strong class="text-indigo-600">${draft.bank.questions.length}</strong> 題
+                    ${draft.errors.length > 0 ? ` · <span class="text-rose-600 font-semibold">${draft.errors.length} 項警告</span>` : ''}
+                  </div>
+                </div>
+                <button onclick="confirmImportBank()" ${draft.bank.questions.length === 0 ? 'disabled' : ''}
+                  class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 text-white text-sm font-semibold shadow-sm transition shrink-0">
+                  確認匯入此題庫 ✓
+                </button>
+              </div>
+
+              ${draft.errors.length > 0 ? `
+                <div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-800 space-y-1">
+                  <div class="font-bold">解析異常列提示：</div>
+                  ${draft.errors.map(e => `<div>• ${escapeHtml(e)}</div>`).join('')}
+                </div>
+              ` : ''}
+
+              <div class="max-h-72 overflow-y-auto space-y-2 pr-1">
+                ${draft.bank.questions.slice(0, 30).map(q => `
+                  <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/80 text-xs space-y-1">
+                    <div class="flex items-center justify-between">
+                      <span class="font-bold text-indigo-700">#${escapeHtml(q.id)} [${escapeHtml(q.category)}]</span>
+                      <span class="text-slate-500">${getQuestionTypeLabel(getQuestionType(q))} · 選項 ${q.options.length} 個</span>
+                    </div>
+                    <div class="text-slate-800 truncate">${escapeHtml(q.question.replace(/\n+/g, ' '))}</div>
+                    <div class="text-emerald-700">答案：${escapeHtml(q.answer.join(', '))} ${q.explanation ? '· 含詳解' : ''}</div>
+                  </div>
+                `).join('')}
+                ${draft.bank.questions.length > 30 ? `<div class="text-center text-xs text-slate-400 py-2">僅預覽前 30 題，匯入時將包含全部 ${draft.bank.questions.length} 題</div>` : ''}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      `;
+    }
+
+    function bindImportDropzone() {
+      const dz = document.getElementById('importDropzone');
+      if (!dz) return;
+      dz.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        dz.classList.add('border-indigo-500', 'bg-indigo-50/40');
+      });
+      dz.addEventListener('dragleave', () => {
+        dz.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+      });
+      dz.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dz.classList.remove('border-indigo-500', 'bg-indigo-50/40');
+        const file = e.dataTransfer.files[0];
+        if (file) readImportFile(file);
+      });
+    }
+
+    function handleImportFile(event) {
+      const file = event.target.files[0];
+      event.target.value = '';
+      if (file) readImportFile(file);
+    }
+
+    function readImportFile(file) {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const text = e.target.result;
+        const ta = document.getElementById('importRawTextarea');
+        const titleInput = document.getElementById('importCustomTitle');
+        const folderInput = document.getElementById('importCustomFolder');
+        if (ta) ta.value = text;
+        const baseName = file.name.replace(/\.(json|csv|txt)$/i, '');
+        if (titleInput && !titleInput.value) titleInput.value = baseName;
+        const folderName = (folderInput ? folderInput.value.trim() : '') || '本機匯入';
+        parseImportContent(text, baseName, folderName);
+      };
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    function clearImportArea() {
+      const ta = document.getElementById('importRawTextarea');
+      if (ta) ta.value = '';
+      state.importDraft = null;
+      render();
+    }
+
+    function parseImportTextarea() {
+      const ta = document.getElementById('importRawTextarea');
+      const titleInput = document.getElementById('importCustomTitle');
+      const folderInput = document.getElementById('importCustomFolder');
+      const text = (ta ? ta.value : '').trim();
+      if (!text) {
+        showToast('請先貼上內容或上傳檔案', 'warning');
+        return;
+      }
+      const folderName = (folderInput ? folderInput.value.trim() : '') || '本機匯入';
+      parseImportContent(text, (titleInput ? titleInput.value.trim() : '') || '匯入的題庫', folderName);
+    }
+
+    // 簡易健壯的 CSV 解析器（支援雙引號與換行）
+    function parseCsvRows(text) {
+      const clean = text.replace(/^\uFEFF/, '');
+      const rows = [];
+      let row = [];
+      let field = '';
+      let inQuotes = false;
+
+      for (let i = 0; i < clean.length; i++) {
+        const c = clean[i];
+        const next = clean[i + 1];
+        if (inQuotes) {
+          if (c === '"' && next === '"') {
+            field += '"';
+            i++;
+          } else if (c === '"') {
+            inQuotes = false;
+          } else {
+            field += c;
+          }
+        } else {
+          if (c === '"') {
+            inQuotes = true;
+          } else if (c === ',') {
+            row.push(field);
+            field = '';
+          } else if (c === '\r' && next === '\n') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+            i++;
+          } else if (c === '\n' || c === '\r') {
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += c;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field);
+        rows.push(row);
+      }
+      return rows.filter(r => r.some(cell => cell.trim() !== ''));
+    }
+
+    function parseImportContent(text, fallbackTitle, folderName = '本機匯入') {
+      try {
+        const result = parseQuizContentToBank(text, fallbackTitle, { folder: folderName, source: 'local' });
+        state.importDraft = result;
+        render();
+      } catch (err) {
+        showToast('解析失敗：' + err.message, 'error');
+      }
+    }
+
+    function confirmImportBank() {
+      if (!state.importDraft || state.importDraft.bank.questions.length === 0) return;
+      state.banks.unshift(state.importDraft.bank);
+      saveBanks();
+      showToast(`已成功匯入「${state.importDraft.bank.title}」（${state.importDraft.bank.questions.length} 題）`, 'success');
+      state.importDraft = null;
+      state.tab = 'banks';
+      state.view = 'list';
+      render();
+    }
+
+    function downloadJsonTemplate() {
+      const tpl = {
+        title: "範例英文測驗題庫",
+        questions: [
+          {
+            id: "1",
+            question: "【詞彙與片語】The team made a major ______ in clean energy.",
+            options: ["(A) breakthrough", "(B) tradition", "(C) obstacle", "(D) rumor"],
+            answer: ["A"]
+          },
+          {
+            id: "2",
+            question: "【中翻英】保持規律運動對健康有益。",
+            options: [],
+            answer: ["Regular exercise is beneficial to our health."]
+          }
+        ],
+        explanations: {
+          "1": "【答案】(A) breakthrough\n【解題關鍵】make a breakthrough 為固定搭配，意為「取得突破」。",
+          "2": "【參考譯文】Regular exercise is beneficial to our health."
+        }
+      };
+      downloadFile(JSON.stringify(tpl, null, 2), '題庫匯入範本.json', 'application/json;charset=utf-8');
+    }
+
+    function downloadCsvTemplate() {
+      const csv = '\uFEFFid,question,options,answer,explanation\n' +
+        '1,"【詞彙與片語】The team made a major ______ in clean energy.","(A) breakthrough|(B) tradition|(C) obstacle|(D) rumor","A","【答案】(A) breakthrough\n【解題關鍵】make a breakthrough 意為取得突破。"\n' +
+        '2,"【混合題：多選題】Choose the correct statements.","(A) Option 1|(B) Option 2|(C) Option 3|(D) Option 4","A,C","【答案】(A)、(C)"\n' +
+        '3,"【中翻英】保持規律運動對健康有益。","","Regular exercise is beneficial to our health.","【參考譯文】Regular exercise is beneficial to our health."';
+      downloadFile(csv, '題庫匯入範本.csv', 'text/csv;charset=utf-8');
+    }
+
+    // =========================================================================
+    // 10. 視圖五：作答紀錄
+    // =========================================================================
+    function renderHistoryView() {
+      return `
+        <div class="max-w-4xl mx-auto space-y-6 fade-in">
+          <div class="flex items-center justify-between">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">作答紀錄</h1>
+              <p class="text-sm text-slate-500 mt-1">點擊任意紀錄即可重看逐題作答與完整詳解。</p>
+            </div>
+            ${state.history.length > 0 ? `
+              <button onclick="clearAllHistory()" class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-600 border border-slate-200 hover:border-rose-200 text-xs sm:text-sm font-medium transition">
+                清空紀錄
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.history.length === 0 ? `
+            <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
+              目前尚無作答紀錄，快去題庫中心開始第一次測驗吧！
+            </div>
+          ` : `
+            <div class="space-y-3">
+              ${state.history.map(rec => {
+                const scoreCls = rec.score >= 80 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (rec.score >= 60 ? 'bg-amber-50 text-amber-700 border-amber-200' : 'bg-rose-50 text-rose-700 border-rose-200');
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm hover:border-indigo-300 transition p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div class="space-y-1 min-w-0 cursor-pointer flex-1" onclick="viewHistoryDetail('${rec.id}')">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-0.5 rounded text-xs font-medium bg-slate-100 text-slate-600">${rec.mode === 'practice' ? '即時練習' : '模擬考'}</span>
+                        <span class="text-xs text-slate-400">${formatDateTime(rec.submittedAt)}</span>
+                        <span class="text-xs text-slate-400">· 耗時 ${formatDuration(rec.durationSec)}</span>
+                      </div>
+                      <h3 class="text-base font-bold text-slate-900 truncate hover:text-indigo-600 transition">${escapeHtml(rec.bankTitle)}</h3>
+                      <div class="text-xs text-slate-500">答對 ${rec.correctCount} / ${rec.total} 題</div>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0">
+                      <span class="px-3.5 py-1.5 rounded-xl border text-base font-bold ${scoreCls}">${rec.score} 分</span>
+                      <button onclick="viewHistoryDetail('${rec.id}')" class="px-3.5 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-xs sm:text-sm font-semibold transition">
+                        查看詳解
+                      </button>
+                      <button onclick="deleteHistoryRecord('${rec.id}')" class="p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="刪除此紀錄">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function viewHistoryDetail(recId) {
+      const rec = state.history.find(r => r.id === recId);
+      if (!rec) return;
+      state.resultRecord = rec;
+      state.resultOnlyWrong = false;
+      state.view = 'historyDetail';
+      render();
+    }
+
+    function deleteHistoryRecord(recId) {
+      state.history = state.history.filter(r => r.id !== recId);
+      saveHistory();
+      showToast('已刪除該筆作答紀錄', 'info');
+      render();
+    }
+
+    function clearAllHistory() {
+      showConfirm('清空作答紀錄', '確定要清除所有歷史作答紀錄嗎？此操作無法復原。', () => {
+        state.history = [];
+        saveHistory();
+        showToast('已清空所有作答紀錄', 'info');
+        render();
+      }, '確定清空', true);
+    }
+
+    // =========================================================================
+    // 11. 視圖六：自動錯題本（預設收合答案與詳解，支援一鍵重練）
+    // =========================================================================
+    function getResolvedMistakes() {
+      const allBanks = getAllBanks();
+      return state.mistakes.map(m => {
+        const bank = allBanks.find(b => b.id === m.bankId);
+        const q = bank ? bank.questions.find(x => x.id === m.questionId) : null;
+        return { ...m, bank, q };
+      }).filter(item => item.q !== null);
+    }
+
+    function renderMistakesView() {
+      const resolved = getResolvedMistakes();
+      const bankOptions = [...new Map(resolved.map(r => [r.bankId, r.bankTitle])).entries()];
+      const visible = state.mistakeFilterBank === 'ALL'
+        ? resolved
+        : resolved.filter(r => r.bankId === state.mistakeFilterBank);
+
+      return `
+        <div class="max-w-4xl mx-auto space-y-6 fade-in">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div>
+              <h1 class="text-2xl font-bold text-slate-900">錯題本</h1>
+              <p class="text-sm text-slate-500 mt-1">自動收錄測驗中答錯的題目，預設隱藏答案方便自我檢測。</p>
+            </div>
+            ${visible.length > 0 ? `
+              <button onclick="practiceAllMistakes()" class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold shadow-sm transition">
+                一鍵重練錯題 (${visible.length} 題)
+              </button>
+            ` : ''}
+          </div>
+
+          ${resolved.length > 0 ? `
+            <!-- 題庫篩選列 -->
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="state.mistakeFilterBank='ALL'; render();"
+                class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition ${state.mistakeFilterBank === 'ALL' ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">
+                全部題庫 (${resolved.length})
+              </button>
+              ${bankOptions.map(([bid, btitle]) => {
+                const cnt = resolved.filter(r => r.bankId === bid).length;
+                const active = state.mistakeFilterBank === bid;
+                return `
+                  <button onclick="state.mistakeFilterBank='${bid}'; render();"
+                    class="px-3.5 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-600 border-slate-200 hover:border-indigo-300'}">
+                    ${escapeHtml(btitle.slice(0, 24))}${btitle.length > 24 ? '…' : ''} (${cnt})
+                  </button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- 錯題卡片列表 -->
+            <div class="space-y-4">
+              ${visible.map(item => {
+                const key = `${item.bankId}__${item.questionId}`;
+                const expanded = !!state.expandedMistakes[key];
+                const q = item.q;
+                return `
+                  <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-6 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                      <div class="flex items-center gap-2 flex-wrap">
+                        <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold">錯 ${item.wrongCount} 次</span>
+                        <span class="text-xs font-bold text-indigo-700">#${escapeHtml(q.id)}</span>
+                        <span class="text-xs text-slate-500">${escapeHtml(item.bankTitle)}</span>
+                      </div>
+                      <button onclick="removeMistake('${item.bankId}', '${escapeHtml(item.questionId)}')"
+                        class="text-xs text-slate-400 hover:text-emerald-600 font-medium transition">
+                        ✓ 已熟練，移出錯題本
+                      </button>
+                    </div>
+
+                    <div class="text-slate-900 text-[15px] leading-relaxed whitespace-pre-line">
+                      ${formatQuestionText(q)}
+                    </div>
+
+                    ${q.options.length > 0 ? `
+                      <div class="grid ${q.options.length >= 6 ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-1'} gap-2">
+                        ${q.options.map(o => `
+                          <div class="px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50/50 text-sm text-slate-700">
+                            <span class="font-bold mr-1.5">(${o.key})</span>${escapeHtml(o.text)}
+                          </div>
+                        `).join('')}
+                      </div>
+                    ` : ''}
+
+                    <!-- 收合 / 展開答案與詳解 -->
+                    <div class="pt-2 border-t border-slate-100">
+                      <button onclick="toggleMistakeExpand('${key}')"
+                        class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition">
+                        <span>${expanded ? '隱藏答案與詳解' : '點擊展開答案與詳解'}</span>
+                        <svg class="w-4 h-4 transition-transform ${expanded ? 'rotate-180' : ''}" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                      </button>
+
+                      ${expanded ? `
+                        <div class="mt-3 p-4 rounded-xl bg-indigo-50/60 border border-indigo-100 border-l-4 border-l-indigo-500 space-y-2 fade-in">
+                          <div class="text-sm font-bold text-emerald-700">正確答案：${escapeHtml(q.answer.join(', '))}</div>
+                          <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line">${formatExplanationHtml(q.explanation)}</div>
+                        </div>
+                      ` : ''}
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="bg-white rounded-2xl border border-slate-200 p-12 text-center text-slate-500">
+              錯題本目前空空如也，繼續保持！
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function toggleMistakeExpand(key) {
+      state.expandedMistakes[key] = !state.expandedMistakes[key];
+      render();
+    }
+
+    function removeMistake(bankId, questionId) {
+      state.mistakes = state.mistakes.filter(m => !(m.bankId === bankId && m.questionId === questionId));
+      saveMistakes();
+      showToast('已移出錯題本', 'success');
+      render();
+    }
+
+    function practiceAllMistakes() {
+      const resolved = getResolvedMistakes();
+      const visible = state.mistakeFilterBank === 'ALL'
+        ? resolved
+        : resolved.filter(r => r.bankId === state.mistakeFilterBank);
+      if (visible.length === 0) return;
+
+      const bankId = state.mistakeFilterBank === 'ALL' ? visible[0].bankId : state.mistakeFilterBank;
+      const bankTitle = state.mistakeFilterBank === 'ALL' ? '跨題庫錯題重練' : `${visible[0].bankTitle}（錯題重練）`;
+
+      launchQuiz({
+        bankId,
+        bankTitle,
+        questions: visible.map(v => v.q),
+        quizMode: 'practice'
+      });
+    }
+
+    // =========================================================================
+    // 12. 鍵盤快捷鍵支援（作答頁面：A-J / 1-9 選答，左右方向鍵換題）
+    // =========================================================================
+    document.addEventListener('keydown', (e) => {
+      if (state.view !== 'quiz' || !state.quiz || state.quiz.submitted) return;
+      const tag = (e.target.tagName || '').toLowerCase();
+      if (tag === 'input' || tag === 'textarea' || tag === 'select') return;
+      if (!document.getElementById('modalOverlay').classList.contains('hidden')) return;
+
+      const qz = state.quiz;
+      const idx = qz.currentIndex;
+      const item = qz.items[idx];
+
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        goToQuizQuestion(idx - 1);
+        return;
+      }
+      if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        goToQuizQuestion(idx + 1);
+        return;
+      }
+
+      // 字母 A-J 選答
+      if (item.displayOptions && item.displayOptions.length > 0) {
+        const upper = e.key.toUpperCase();
+        const byLetter = item.displayOptions.find(o => o.displayKey === upper);
+        if (byLetter) {
+          e.preventDefault();
+          selectQuizOption(idx, byLetter.origKey);
+          return;
+        }
+        // 數字 1-9 選答
+        if (/^[1-9]$/.test(e.key)) {
+          const optIdx = parseInt(e.key, 10) - 1;
+          if (optIdx < item.displayOptions.length) {
+            e.preventDefault();
+            selectQuizOption(idx, item.displayOptions[optIdx].origKey);
+          }
+        }
+      }
+    });
+
+    // =========================================================================
+    // 13. 初始化啟動
+    // =========================================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadAllData();
+      render();
+      // 若已部署於 GitHub Pages 或已設定倉庫，啟動時於背景自動同步最新題庫
+      const cfg = getEffectiveGitHubConfig();
+      if (cfg.owner && cfg.repo) {
+        syncGitHubRepository(false);
+      }
+    });
+  </script>
+</body>
+</html>
